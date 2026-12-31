@@ -4224,7 +4224,7 @@ in the paper.
 
 \section*{Author contributions and use of AI}
 
-Qian Peng and Peiwei Wu conceived the research program, formulated the algorithmic framework and proof strategy, reviewed and revised the manuscript, and take responsibility for the content of the paper. AI assistants (Antigravity and Codex) contributed to proof exploration, verification scripting, and manuscript drafting.
+Qian Peng and Peiwei Wu conceived the research program, formulated the algorithmic framework and proof strategy, reviewed and revised the manuscript and the Lean 4 formalization scope, and take responsibility for the content of the paper. AI assistants (Antigravity and Codex) contributed to proof exploration, Lean 4 formalization, verification scripting, and manuscript drafting.
 
 \appendix
 
@@ -4460,6 +4460,40 @@ This proves the second row.
 
 The rank contributions add over disjoint time intervals.
 A direction may recur in different intervals.
+
+\section*{Formalization}
+
+The accompanying Lean~4 archive
+\texttt{superpolynomial-\allowbreak dag-\allowbreak cutting-\allowbreak planes-\allowbreak random-\allowbreak kcnf-\allowbreak lean4-\allowbreak v101.tar.gz}
+formalizes selected components of this manuscript in the namespace
+\texttt{Cuts}, using Lean~4.35.0 and Mathlib.
+Within the twenty-five numbered results, the archive gives standalone
+Lean~4 proofs of Lemmas~\ref{lem:pack}, \ref{res:packing},
+and~\ref{res:pick}.
+It also provides finite-form statements with explicit quantitative
+hypotheses for Lemmas~\ref{lem:sep}, \ref{lem:compare},
+\ref{res:tests}, \ref{res:outer}, and~\ref{res:compare}; conditional
+reductions for Theorems~\ref{thm:main}, \ref{thm:tseitin},
+\ref{thm:three}, \ref{res:rank}, and~\ref{res:sparse} and
+Lemmas~\ref{res:preserve}, \ref{res:center}, and~\ref{res:inner}; and
+selected supporting steps for the remaining numbered statements.
+Unconditional line lower bounds for
+Theorems~\ref{thm:main}--\ref{thm:three} are not proved in this
+archive; each result's status and remaining formalization inputs are
+detailed in \texttt{SCOPE.md}.
+
+Because the archive extracts files directly into the target directory,
+unpack it into a fresh subdirectory before checking the checksums and
+the stored source and archive audits:
+\begin{quote}\scriptsize\ttfamily
+mkdir -p lean4 \&\& \textbackslash\\
+\hspace*{1em}tar -xzf superpolynomial-dag-cutting-planes-random-kcnf-lean4-v101.tar.gz -C lean4 \&\& \textbackslash\\
+\hspace*{1em}(cd lean4 \&\& shasum -a 256 -c SHA256SUMS \&\& \textbackslash\\
+\hspace*{1.5em}python3 -W error -IB audit.py check \&\& python3 -W error -IBO audit.py check \&\& \textbackslash\\
+\hspace*{1.5em}python3 -W error -IB audit.py archive \&\& python3 -W error -IBO audit.py archive)
+\end{quote}
+Running \texttt{bash replay.sh} inside a working copy reproduces a
+full Lean~4.35.0 kernel and Nanoda check from source.
 
 \phantomsection
 \addcontentsline{toc}{section}{References}

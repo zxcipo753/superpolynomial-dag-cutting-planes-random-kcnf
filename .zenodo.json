@@ -3,7 +3,7 @@
   "upload_type": "publication",
   "publication_type": "preprint",
   "publication_date": "2026-12-31",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "license": "cc-by-4.0",
   "access_right": "open",
   "creators": [
@@ -16,7 +16,7 @@
       "orcid": "0009-0008-3096-1669"
     }
   ],
-  "description": "<p>For every fixed integer k ≥ 4 and fixed density α satisfying 2(1 − 2<sup>−k</sup>)<sup>α</sup> &lt; 1, a random k-CNF on n variables with ⌈αn⌉ clauses requires n<sup>Ω(log log n)</sup> effective Cutting Planes rounding steps with high probability. The proof follows the first violated cut as coordinates are fixed and imposes integral scores on progressively shorter lists of candidate lines.</p><p>On explicit 14-regular Lubotzky–Phillips–Sarnak graphs with n edges, clausal Tseitin contradictions of any odd total charge require Ω(n<sup>2.105</sup> / log<sup>20</sup> n) effective rounding steps. For random 3-CNFs with 8n clauses, Ω(n<sup>3/2</sup> / log<sup>3/2</sup> n) effective lines each have linear support with high probability.</p><p>The bounds allow arbitrary coefficient sizes, depth and reuse of lines in a directed acyclic graph. They use only the original variables and allow every upper bound valid on the current real relaxation before rounding an integral normal.</p>",
+  "description": "First released on 2026-12-31 (v1 DOI: 10.5281/zenodo.25844389).<p>For every fixed integer k ≥ 4 and fixed density α satisfying 2(1 − 2<sup>−k</sup>)<sup>α</sup> &lt; 1, a random k-CNF on n variables with ⌈αn⌉ clauses requires n<sup>Ω(log log n)</sup> effective Cutting Planes rounding steps with high probability. The proof follows the first violated cut as coordinates are fixed and imposes integral scores on progressively shorter lists of candidate lines.</p><p>On explicit 14-regular Lubotzky–Phillips–Sarnak graphs with n edges, clausal Tseitin contradictions of any odd total charge require Ω(n<sup>2.105</sup> / log<sup>20</sup> n) effective rounding steps. For random 3-CNFs with 8n clauses, Ω(n<sup>3/2</sup> / log<sup>3/2</sup> n) effective lines each have linear support with high probability.</p><p>The bounds allow arbitrary coefficient sizes, depth and reuse of lines in a directed acyclic graph. They use only the original variables and allow every upper bound valid on the current real relaxation before rounding an integral normal.</p><p>An accompanying Lean 4 archive provides standalone proofs of Lemmas 5, 10, and 17 together with finite-form and conditional reductions for other numbered statements; unconditional line lower bounds for Theorems 1–3 are not proved in this archive, and the scope is documented in SCOPE.md.</p>",
   "language": "eng",
   "keywords": [
     "proof complexity",
@@ -28,9 +28,20 @@
   ],
   "related_identifiers": [
     {
+      "identifier": "10.5281/zenodo.25844388",
+      "relation": "isVersionOf",
+      "scheme": "doi"
+    },
+    {
+      "identifier": "10.5281/zenodo.25844389",
+      "relation": "isNewVersionOf",
+      "scheme": "doi"
+    },
+    {
       "identifier": "https://github.com/zxcipo753/superpolynomial-dag-cutting-planes-random-kcnf",
-      "relation": "isSupplementTo",
-      "scheme": "url"
+      "relation": "isSupplementedBy",
+      "scheme": "url",
+      "resource_type": "software"
     }
   ]
 }

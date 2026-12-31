@@ -3,7 +3,7 @@
 [Qian Peng](https://orcid.org/0009-0009-2486-2485) and [Peiwei Wu](https://orcid.org/0009-0008-3096-1669)  
 31 December 2026 · Correspondence to [Qian Peng](mailto:qianpeng@student.unimelb.edu.au)
 
-[Read the manuscript](main.pdf) · [LaTeX source](main.tex) · [Verification program](verify.py) · [Citation metadata](CITATION.cff)
+[Read the manuscript](main.pdf) · [LaTeX source](main.tex) · [Verification program](verify.py) · [Citation metadata](CITATION.cff) · [Zenodo record for all versions](https://doi.org/10.5281/zenodo.25844388)
 
 ## Results
 
@@ -43,6 +43,18 @@ The source includes its bibliography. To rebuild offline with Tectonic and a pop
 ```sh
 tectonic --only-cached main.tex
 ```
+
+## Lean 4 formalization
+
+The accompanying release archive `superpolynomial-dag-cutting-planes-random-kcnf-lean4-v101.tar.gz` formalizes selected components of the manuscript under the namespace `Cuts`, using Lean 4.35.0 and Mathlib. Among the twenty-five numbered results, Lemmas 5, 10, and 17 have standalone proofs; Lemmas 6, 7, 9, 15, and 23 have finite-form proofs with explicit quantitative hypotheses; Theorems 1–3, 14, and 24 and Lemmas 13, 20, and 21 are proved as conditional reductions; and selected supporting steps are proved for the remaining statements. Unconditional line lower bounds for Theorems 1–3 are not proved in this archive; `SCOPE.md` records each statement's status and remaining inputs.
+
+Because the archive unpacks directly into the current directory, extract it into a fresh subdirectory before checking its checksums and stored source and archive audits:
+
+```sh
+mkdir -p lean4 && tar -xzf superpolynomial-dag-cutting-planes-random-kcnf-lean4-v101.tar.gz -C lean4 && (cd lean4 && shasum -a 256 -c SHA256SUMS && python3 -W error -IB audit.py check && python3 -W error -IBO audit.py check && python3 -W error -IB audit.py archive && python3 -W error -IBO audit.py archive)
+```
+
+Running `bash replay.sh` inside a working copy reproduces a full Lean 4.35.0 kernel and Nanoda check from source.
 
 ## License
 
