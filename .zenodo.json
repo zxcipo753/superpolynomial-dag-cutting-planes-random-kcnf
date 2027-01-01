@@ -3,7 +3,7 @@
   "upload_type": "publication",
   "publication_type": "preprint",
   "publication_date": "2026-12-31",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "license": "cc-by-4.0",
   "access_right": "open",
   "creators": [
@@ -16,7 +16,7 @@
       "orcid": "0009-0008-3096-1669"
     }
   ],
-  "description": "First released on 2026-12-31 (v1 DOI: 10.5281/zenodo.25844389).<p>For every fixed integer k ≥ 4 and fixed density α satisfying 2(1 − 2<sup>−k</sup>)<sup>α</sup> &lt; 1, a random k-CNF on n variables with ⌈αn⌉ clauses requires n<sup>Ω(log log n)</sup> effective Cutting Planes rounding steps with high probability. The proof follows the first violated cut as coordinates are fixed and imposes integral scores on progressively shorter lists of candidate lines.</p><p>On explicit 14-regular Lubotzky–Phillips–Sarnak graphs with n edges, clausal Tseitin contradictions of any odd total charge require Ω(n<sup>2.105</sup> / log<sup>20</sup> n) effective rounding steps. For random 3-CNFs with 8n clauses, Ω(n<sup>3/2</sup> / log<sup>3/2</sup> n) effective lines each have linear support with high probability.</p><p>The bounds allow arbitrary coefficient sizes, depth and reuse of lines in a directed acyclic graph. They use only the original variables and allow every upper bound valid on the current real relaxation before rounding an integral normal.</p><p>An accompanying Lean 4 archive provides standalone proofs of Lemmas 5, 10, and 17 together with finite-form and conditional reductions for other numbered statements; unconditional line lower bounds for Theorems 1–3 are not proved in this archive, and the scope is documented in SCOPE.md.</p>",
+  "description": "<p>First released on 2026-12-31 (v1 DOI: 10.5281/zenodo.25844389). The January 1, 2027 revision strengthens the fixed-width and Tseitin lower bounds, extends the random 3-CNF result to every fixed density at least 5, and improves the interval rank bound to Ω(n/log n).</p><p>For every fixed integer k ≥ 4 and fixed density α with 2(1 − 2<sup>−k</sup>)<sup>α</sup> ≤ 1, a random k-CNF on n variables with ⌈αn⌉ clauses is unsatisfiable with high probability. Every unrestricted unlifted DAG Cutting Planes refutation then requires n<sup>Ω(log n / log log n)</sup> effective rounding lines of linear support. The proof follows the first cut excluding a fractional point, weights successive residuals by their largest normalized coordinates and preserves earlier scores while imposing new integer pairings.</p><p>For clausal Tseitin contradictions of odd total charge on loopless 14-regular graphs with n edges, the bound is Ω(n<sup>2.115</sup> / log<sup>49</sup> n) effective lines of linear support when every set of s ≤ R vertices spans at most 4s edges for some R = Θ(n). This includes explicit Lubotzky–Phillips–Sarnak graphs. For random 3-CNFs the corresponding bound is Ω(n<sup>3/2</sup> / log<sup>3/2</sup> n) with high probability at every fixed density at least 5. Counting locally maximal solutions also covers fixed densities at least 21/2 at width four.</p><p>For both random models the length bounds hold with high probability over the supports alone, for all signings at every fixed positive density. Smaller-support lines, coefficients, depth and reuse are unrestricted. Rounding may use any upper bound valid on the current real relaxation in the input variables.</p><p>With at most exp(n<sup>β</sup>) effective large-support lines, disjoint intervals have rank Ω(n / log n) under the parity expansion hypothesis for 0 &lt; β &lt; 1 and for expanding triples for 0 &lt; β &lt; 1/2. The parity bound localizes to strict ancestors and obstructs representations by a common span with sparse errors.</p>",
   "language": "eng",
   "keywords": [
     "proof complexity",
@@ -28,12 +28,7 @@
   ],
   "related_identifiers": [
     {
-      "identifier": "10.5281/zenodo.25844388",
-      "relation": "isVersionOf",
-      "scheme": "doi"
-    },
-    {
-      "identifier": "10.5281/zenodo.25844389",
+      "identifier": "10.5281/zenodo.25856258",
       "relation": "isNewVersionOf",
       "scheme": "doi"
     },
@@ -42,6 +37,13 @@
       "relation": "isSupplementedBy",
       "scheme": "url",
       "resource_type": "software"
+    }
+  ],
+  "contributors": [
+    {
+      "name": "Peng, Qian",
+      "type": "ContactPerson",
+      "orcid": "0009-0009-2486-2485"
     }
   ]
 }

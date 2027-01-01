@@ -1,17 +1,19 @@
 #!/usr/bin/env python3
 """Finite checks for the three Cutting Planes lower bounds.
 
-Run with python3 -I -B -W error verify.py (standard library, Python 3.8+).
+Run alongside main.tex with python3 -I -B -W error verify.py (Python 3.8+).
 The checks use exact integers and fractions except for the numerical probes
 of moments, Fourier transforms and integrals, which have explicit tolerances.
 They do not prove the analytic estimates or quantify over refutations.
 """
 import cmath
 import math
+import re
 from fractions import Fraction as Q
 from functools import lru_cache
 from itertools import combinations, combinations_with_replacement, product
 from math import ceil, comb, cos, exp, floor, fsum, log, pi, sin, sqrt
+from pathlib import Path
 from random import Random
 
 if not __debug__:
@@ -45,42 +47,328 @@ def subsets(s, limit=None):
             yield frozenset(choice)
 
 
+def manuscript_parameters():
+    """Check transcription separately from the arithmetic tests below."""
+    source = Path(__file__).with_name("main.tex").read_text(encoding="utf-8")
+    body = source.split(r"\begin{abstract}", 1)[1].split(r"\begin{thebibliography}", 1)[0]
+    # Exclude reference locators and the table-of-contents formatting.
+    body = re.sub(r"\\cite(?:\[[^]]*\])?\{[^}]+\}|\\makeatletter.*?\\makeatother",
+                  "", body, flags=re.S)
+    # Keep trailing zeros. A new numerical value requires checking its use.
+    numbers = set("""
+        0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 24 27
+        28 29 32 37 38 40 49 50 64 100 101 102 128 200 256 512 1000 1024 4096
+        0.00001 0.000015 0.00003 0.0004 0.001 0.002 0.003 0.004 0.005 0.008
+        0.01 0.010 0.02 0.025 0.030 0.035 0.04 0.05 0.06 0.065 0.07 0.09
+        0.10 0.11 0.12 0.120 0.125 0.13 0.130 0.132 0.138 0.14 0.16 0.165
+        0.17 0.18 0.180 0.186 0.19 0.190 0.2 0.20 0.21 0.220 0.225 0.240
+        0.255 0.270 0.280 0.290 0.32 0.33 0.34 0.355 0.39997 0.40 0.405
+        0.420 0.45 0.49 0.4965 0.540 0.840 0.965 0.980 0.985 0.990 0.991
+        0.993 1.105 1.115 2.105 2.11 2.115 8.5 8.7 9.04
+    """.split())
+    used = set(re.findall(r"\d+(?:\.\d+)?", body))
+    assert used == numbers, ("unexpected", used-numbers, "missing", numbers-used)
+
+    def compact(s):
+        return "".join(s.split())
+
+    # Check all cells in order, including the two rows defining moving fits.
+    tables = re.findall(r"\\begin\{(array|tabular)\}[^\n]*\n(.*?)\\end\{\1\}", body, re.S)
+    expected = (
+        r"""k&\gamma& k-1-\gamma &\text{initial closure threshold}\\ \hline
+            k\ge4 &11/4& k-15/4\ge1/4 &5/2\\
+            3&15/8&1/8&7/4""",
+        r"""\toprule
+            Quantity & Bound or choice\\
+            \midrule
+            Large-support positions in a proposed short interval & \(aN_*\)\\
+            Prepared exact rank and leverage & \(18,\ n^{-0.993}\)\\
+            Additional directions and combined leverage & \(n^{0.125},\ n^{-0.840}\)\\
+            Picks and recorded drops & \(Q=\lceil L^9\rceil,\ K=\lceil L^{10}\rceil\)\\
+            Squared correlations for a unit test & \(E_*\)\\
+            New integral pairings per comparison & \(4n^{0.990}\)\\
+            Radius increment and Gaussian width & \(\Delta=n^{-0.125},\ \sigma=n^{-0.190}\)\\
+            \bottomrule""",
+        r"""b_i=w_{T_i}-\operatorname{proj}_{U|_{T_i}}w_{T_i},
+                 & B_i=\norm{b_i},\\[2pt]
+            v_i=w_{T_i}-\operatorname{proj}_{\mathcal M|_{T_i}}w_{T_i},
+                 & V_i=\norm{v_i}.""",
+        r"""\toprule
+            Input & Range & Number of intervals\\
+            \midrule
+            Under \eqref{eq:growth} & \(0<\beta<1\) & \(\Omega(n^{1-\beta})\)\\
+            Width three & \(0<\beta\le1/3\) & \(\Omega(n^{(1-\beta)/2})\)\\
+            Width three & \(1/3<\beta<1/2\) & \(\Omega(n^{1-2\beta})\)\\
+            \bottomrule""",
+    )
+    assert len(tables) == len(expected)
+    for i, ((_, table), target) in enumerate(zip(tables, expected), 1):
+        assert compact(table) == compact(target), ("table", i)
+
+    # Retain the direction of inequalities, signs, powers and rounding.
+    formulas = r"""
+        2(1-2^{-k})^\alpha\le1
+        2(1-2^{-k})^\alpha<1
+        n^{\lfloor\log\log(2n)/10\rfloor/1000}
+        n^{\Omega(\log n/\log\log n)}
+        \frac{n^{2.105}}{\log^{20} n}
+        \Omega\!\left(n^{2.115}/\log^{49}n\right)
+        \Omega(n^{2.11})
+        \frac{n^{3/2}}{\log^{3/2} n}
+        L=\log(2n),\quad d=\lfloor10^{-6}L/\log L\rfloor
+        \Delta=n^{-0.010},\quad \sigma=n^{-0.030}
+        P=L^{5j},\quad Q=\lceil L^3P^2\rceil,\quad K=\lceil P^{32}\rceil
+        R_P=PL^3
+        L^5\le P\le n^{0.00001}
+        (Q+1)(K+1)L\le n^{0.0004}
+        |B|\le\delta R/2
+        g=1/(8d+16)
+        P^3\le n^{0.00003}
+        (1+4k)(km/D_0+w)<R/128
+        \eta=1/32
+        1/10-\eta/2
+        \rho=\eta/(20(d+2))
+        \gamma=15/4
+        h=7/2
+        \max_i \operatorname{lev}_i(M)\le n^{-0.40}
+        \dist(u,\Z^J)\le n^{0.10}
+        \dist(u,\Lambda)\le n^{0.13}
+        S=n^{0.14}
+        (CL)^{d+2}(1+n^{0.004})\le n^{0.005}
+        n^{-0.39997}
+        \tfrac12 n^{0.000015}
+        \lfloor n^{0.32}\rfloor
+        \|D(X-y_G)\|\le\Delta/4
+        L\le W\le n^{0.001}
+        (15/128)\|a\|^2
+        \|\theta\|>n^{0.06}
+        \dist(z+\pi q,\pi\Z^G)>n^{0.07}
+        R'\le n^{0.02}
+        |(p_0)_i|>n^{-0.025}
+        0<\delta_0<c_2/(8(1+C_1))
+        V_i\ge n^{-0.04} B_i
+        N(Q+1)n^{-10}=o(E)
+        E=N n^{-0.003}
+        b_2/b_1+n^{-0.19}
+        3n^{-0.20+0.000015}
+        |\langle r_j,e_t\rangle|>10^{-3}
+        \|(r_j)_{I_t}\|>P^{-6}
+        |I|\le512P^8
+        \|v^\circ\|^2\le4C^2Q+Q^2\varepsilon
+        N n^{-0.003}R_P^2\left(P^{-2}+9/(Q\rho^2)\right)
+        N_{\mathrm{next}}\le 1+N n^{-0.002}
+        (d+1)L^2+dP/L^2
+        |N(U)|\ge(h+1/8)|U|
+        h\ge2,\qquad2h-d\ge1
+        M=\lfloor R/(512(1+16d))\rfloor
+        0<c<1/100
+        \|u\|_\infty\le12c
+        \delta=c/4
+        \kappa=c^2/12
+        b\cdot(X-z)\ge n^{-1}
+        C_3\ge 8\sqrt{1+16d}
+        C_3^2\ge 1024 C_1
+        q=\left\lceil 100 A_0^2/c^2\right\rceil
+        B=100(q+A_0^2+(C_2+2)L)
+        2c\le b_c\le 12c
+        c^2q\le B/2,\quad T+A^2/2\le B/8,\quad \min(B/8,qc/2)>4A^2/c
+        k_*=2\lceil C_4\log(2n)\rceil+2
+        k_*(m+1)\le M
+        \big(1+C_c\rho^{h-2}\big)^p-1\le n^{-40}
+        8n^5\exp(-A_0^2/(64C_1))<n^{-3}
+        w_0=\lfloor M/4\rfloor
+        m=\lfloor M/k_*\rfloor-1
+        7/28+\sqrt{13}<4
+        [6\cdot2^{14}(s/l)^3]^s
+        8\le h\le9,\ |B|\le R/32
+        M_1=\lfloor R/10^6\rfloor
+        q=\lceil L^{16}\rceil
+        B=L^{20}
+        L^2>8/c^2
+        L^6>32/c
+        b_c=10c
+        N_*=n^{1.115}/L^{29},\qquad E_*=n^{0.990}/L^9
+        2(0.255-0.190)=2(0.190-0.125)=0.130=0.125+0.005
+        0.420-3(0.065)=0.225>0.220>0.190
+        |G\setminus F|\le n^{0.991}
+        \dist(v,\Lambda)\le3n^{0.270}
+        S_0=n^{0.280}
+        (0.4965-0.280)j\log n
+        n^{4+0.280j}\le n^{9.04}
+        \dist(m,A)\ge(2-o(1))n^{0.270}
+        |G\setminus J|\le n^{0.980}
+        V_i\ge n^{-0.180}B_i
+        \norm{v_i}_\infty\ge cV_i/(4L^2)
+        N\le n^{1.105}
+        n^{0.985}
+        O(n^{0.120}L^{20})=o(n^{0.125})
+        |E_i|\le29Q
+        K-29Q
+        3k_0(4n^{0.990}+19)
+        0<\varepsilon\le1,\ N'\ge1
+        \Delta=n^{-0.125},\qquad \sigma=n^{-0.190}
+        \norm\lambda>12n^{0.270}
+        \norm\theta>n^{0.255}
+        r\le n^{0.065}
+        \exp(-\Delta^2/(256\sigma^2))
+        \sigma/(7\sqrt n)
+        (\Delta,\sigma)=(n^{-0.120},n^{-0.186})
+        E_*\left(L^8+\frac{9L^{12}}{Qc^2}\right)<n^{0.990}
+        \lfloor n^{0.990}\rfloor\lfloor n^{0.125}\rfloor>aN_*
+        w=\lfloor M_1/4\rfloor
+        m(aN_*-1)
+        C_3'=3^4\,2^3\,3^3
+        R=\lfloor n/(4C_3')^8\rfloor
+        \ell=\lceil L\rceil
+        \ell=\lceil n^\beta\rceil
+        12\ell\le w_0
+        2(3M+1)+2w_0+1+12\ell\le R/16
+        (4\Delta+4)^{12}
+        D_2=(4\Delta+4)^8
+        d_1=(32D_2)^3
+        j d_1^{2-j}\le(16D_2)^{-j}
+        1\le r\le 2\ell
+        C_0=2d_1
+        \theta=3/(16d_1)
+        C_5=1
+        \|a\|_\infty\le1/4
+        a_i=\ell b_i/(4R_b)
+        e^{7\ell/8}
+        C_7-U\sqrt{D_1}\ge\sqrt2 C_0e^{D_3}
+        D_1(1/C_8+1/C_6^2)\le1/(4d_1^2 C_7^2)
+        D_4>C_5+10
+        D_3>2C_5+20
+        0<\rho<\min(1/d_1,\theta/200)
+        2e^{-D_3\ell}\le n^{-10}
+        8e^{-50\ell}
+        q=\lceil C_6\sqrt{n\ell}\rceil
+        k_*=2\lceil C_9 L\rceil+2
+        p^\alpha e^{t-\alpha}(\alpha/t)^\alpha (2-e^{-bt})<1
+        (7/8)^5(2-1/16)<1
+        (15/16)^{21}(2-1/27)^2<1
+        h'=h+1/16
+        \eta=\min\{1/k_*,\, c^2/(4096 d_0 L)\}
+        H_\beta=n^\beta
+        L\le u\le n^\beta
+        \Omega_C(n/(u\log n))
+        \Omega_C(n^{1-\beta}/\log n)
+        \min\{1/k_*,c^2/(4096d_0u)\}
+        4\sqrt{d_0u}\le A_0/2
+        8e^{2H_\beta-A_0^2/(64C_1)}<n^{-3}
+        q=\lceil C_6(\sqrt{n\ell}+\ell^2)\rceil
+        \Omega(n/\log n)
+    """
+    text = compact(body)
+    missing = [f.strip() for f in formulas.splitlines() if f.strip() and compact(f) not in text]
+    assert not missing, ("missing parameter formulas", missing)
+
+
 def clause_parameters():
-    # Exponents in the iterated comparison for random clauses.
-    f = lambda i: Q(i, 1000)
-    rank, lev, added = f(10), f(400), f(4)
-    repair, near, penalty, minvol, short = map(f, (100, 130, 140, 160, 170))
+    # Exact powers of n. The incoming rank and the logarithm of volume
+    # are both capped by n^rank. The prefix bound is polynomial.
+    rank, lev, added = map(Q, ("0.01", "0.40", "0.004"))
+    repair, near, penalty, minvol, short = map(
+        Q, ("0.10", "0.13", "0.14", "0.16", "0.17"))
     assert repair < near < penalty < minvol < short - rank/2
-    assert lev/2 - near == f(70)
-    assert 2 * short < lev and added < rank and lev + added < f(450)
-    packing, sigma, delta = f(320), f(30), f(10)
-    assert packing < lev and packing + rank < f(450)
-    theta, distance, inner, block = map(f, (60, 70, 20, 25))
+    assert lev/2 == Q("0.20") and lev/2 - near == Q("0.07")
+    assert 2*short == Q("0.34") < lev
+    packing, sigma, delta = map(Q, ("0.32", "0.030", "0.010"))
+    assert packing < lev and packing + rank == Q("0.33") < Q("0.45")
+    depth_scale, p = Q(1, 10**6), Q("0.00001")
+    assert 5*depth_scale < p < Q("0.001")
+    assert (2+32)*p < Q("0.0004")  # (Q+1)(K+1)L, up to logs
+    assert Q("0.003") + Q("0.0004") < added
+    assert added + depth_scale < Q("0.005") < rank
+    assert lev + Q("0.005") == Q("0.405") < Q("0.45")
+    mask = 3*p
+    assert mask == Q("0.00003") and mask/2 == Q("0.000015") < repair
+    assert lev-mask == Q("0.39997")
+    assert lev/2-mask/2 > Q("0.19") > 32*p
+    assert Q("0.05")+mask/2 < Q("0.06") < lev/2
+    assert 4*p < Q("0.05") and mask/2 < Q("0.07")
+    assert p < Q("0.04")-delta and 2*p-10 < -Q("0.003")
+    assert Q("0.001") < Q("0.002") < Q("0.003") < delta
+
+    theta, distance, inner, bad = map(Q, ("0.06", "0.07", "0.02", "0.025"))
     assert theta < distance < repair
-    assert min(2*(theta - sigma), 2*distance) > f(50) > rank
-    assert 2*inner > f(35) > rank
-    assert lev/2 - 3*inner == f(140)
-    assert lev/2 - 4*inner > sigma and 2*(sigma - delta) > rank
-    bad_count = 2 * (distance + block)
-    assert bad_count == f(190)
-    assert min(block, lev - bad_count) > rank
-    assert f(8) < f(50) and lev/2 - near > block
-    assert f(40) > delta
-    assert f(1) < f(2) < f(3) < added
-    assert Q(4, 6) < 1                 # later comparison radii
-    assert 1 + 2 + 2 + Q(8, 6) > 6       # exp(2) > 6
-    # Powers of P. The packing count costs P^22 log K.
-    q, k, error, cutoff = 6, 32, 4, 6
-    assert q/2 < 4 and 2 + q/2 < q
-    assert 2*error > q and 2*error+2*cutoff < 22 < k
-    assert Q(15, 4) - Q(7, 2) == Q(1, 4)
-    assert 5 - 1 - Q(15, 4) > 0
-    assert 2 * Q(31, 32)**32 < 1
+    assert min(2*(theta-sigma), 2*distance) > Q("0.05") > rank
+    assert 2*inner > Q("0.035") > rank
+    assert lev/2-inner == Q("0.18") and lev/2-2*inner == Q("0.16")
+    assert lev/2-3*inner == Q("0.14") and lev/2-4*inner == Q("0.12") > sigma
+    assert 2*(sigma-delta) == Q("0.04") > rank
+    assert 8**2*4 == 256  # widening the Gaussian at Delta/8
+    bad_count = 2*(distance+bad)
+    assert bad_count == Q("0.19") and lev-bad_count == Q("0.21")
+    assert min(bad, lev-bad_count) > rank and lev/2-near > bad
+    assert 8*Q("0.001") == Q("0.008") < Q("0.05")
+    assert Q("0.002") == 2*Q(1, 1000) < Q("0.09") < Q(1, 10) < Q("0.11")
+    assert 2**2 * 8**2 == 256 and 2*256 == 512
+    assert 2*4+2*6 < 22 < 32  # exceptional indices and scales
+
+    # Exponents of L in Q=L^3 P^2, R_P=P L^3 and the next P=P_old/L^5.
+    picks, radius, gap, rho_inverse = 3, 3, 5, 1
+    assert 1+picks < gap  # (d+1) Q <= P^3 since P >= L^5
+    assert 1+picks < 2*radius and picks > 2*rho_inverse
+    assert 1+radius-gap < 0 and 1+2 < gap
+    assert 2*radius == 6 and 2*radius-picks+2*rho_inverse <= 6
+    assert 8*gap-2*rho_inverse > max(3*gap, 2)
+    assert Q(11, 4)-Q(5, 2) == Q(1, 4)
+    assert 2*Q(1, 128) < Q(1, 32) and 4*Q(1, 32) == Q(1, 8)
+    assert 3*(1-Q(1, 32))/2 > 1
     for depth in range(1, 51):
-        assert Q(7, 2) - Q(2*depth + 2, 8*depth + 16) > 3
-        assert Q(3*depth + 2, 20*(depth+2)) < 1
-        # At n^.001 >= 2 the geometric recurrence already gives < 2.
+        assert Q(5, 2)-Q(2*depth+2, 8*depth+16) > 2
+        assert Q(3*depth+2, 20*(depth+2)) < 1
+        # If n^.001 >= 2, the recurrence gives a singleton.
         assert Q(4, 3) + Q(1, 2)**depth < 2
+
+
+def weighted_residuals():
+    # Five rational (gamma, mu) pairs include an exact drop and a plateau.
+    # Independently expand the Gram sum and telescope the loss identity.
+    pairs = ((0, 1), (1, 0), (Q(3, 5), Q(4, 5)), (Q(4, 5), Q(3, 5)),
+             (Q(12, 13), Q(5, 13)))
+    q, eps = 5, Q(1, 10**5)
+    count = 0
+    for seq in product(pairs, repeat=q):
+        gamma, weight = zip(*seq)
+        for C in (1, 2):
+            mu = [min(1, C*x) for x in weight]
+            t = loss = B = 0
+            for g, w in zip(gamma, mu):
+                assert 0 <= w <= 1 and w*w <= C*C*(1-g*g)
+                B += 2*t*w+w*w
+                loss += (1-g*g)*(t+w)**2
+                t = g*(t+w)
+            direct = sq(mu) + 2*sum(mu[i]*mu[j]*math.prod(gamma[i:j])
+                                    for i, j in combinations(range(q), 2))
+            assert direct == B == t*t+loss
+            assert B <= 4*C*C*q
+            assert B+eps*sum(mu)**2 <= 4*C*C*q+q*q*eps
+            count += 1
+    assert count == 6250
+
+
+def density_endpoints():
+    # Expansion table and the first-moment examples.
+    for k, gamma, gap, h in ((3, Q(15, 8), Q(1, 8), Q(7, 4)),
+                              (4, Q(11, 4), Q(1, 4), Q(5, 2)),
+                              (5, Q(11, 4), Q(5, 4), Q(5, 2)),
+                              (5, Q(15, 4), Q(1, 4), Q(7, 2))):
+        assert k-1-gamma == gap and gamma-h >= Q(1, 8)
+        assert gap/2 >= Q(1, 16)
+    C3 = 3**4*2**3*3**3
+    assert 8*3**3*Q(15, 8)**3 < C3
+    assert C3**8 * Q(1, (4*C3)**8) == Q(1, 4)**8
+    assert 2*Q(15, 16)**11 < 1 and 2*Q(31, 32)**22 < 1
+    # At t=alpha use e<3 and clear the exponent denominators.
+    for k, alpha, bt, upper in ((3, Q(5), Q(15, 7), 16),
+                                 (4, Q(21, 2), Q(14, 5), 27)):
+        p = 1-Q(1, 2**k)
+        assert Q(k, 2**k-1)*alpha == bt
+        assert 3**bt.numerator < upper**bt.denominator
+        assert p**alpha.numerator * (2-Q(1, upper))**alpha.denominator < 1
+        # Strict gain over the elementary factor 2, including equality.
+        assert 0 < 2-Q(1, upper) < 2
 
 
 def closure_checks():
@@ -106,22 +394,26 @@ def closure_checks():
                 assert 4*len(neighborhoods[w] - c) > h4*len(w)
         return c, v
 
-    def triple_matching(todo, used):
+    def matching(todo, used, copies):
         if not todo:
             return True
         i = min(todo)
-        return any(triple_matching(todo - {i}, used.union(t))
-                   for t in combinations(rows[i] - used, 3))
+        return any(matching(todo - {i}, used.union(t), copies)
+                   for t in combinations(rows[i] - used, copies))
 
     checks = 0
     for req in subsets(universe, 2):
+        for h4 in (10, 9):
+            pair_c, pair_v = close(req, h4)
+            assert matching(ids-pair_v, pair_c, 2)
+            assert all(len(rows[i]-pair_c) >= 3 for i in ids-pair_v)
         c, v = close(req, 14)
         assert close(c, 14) == close(c, 13) == (c, v)
-        assert triple_matching(ids - v, c)
+        assert matching(ids - v, c, 3)
         for x in universe - c:
             c1, v1 = close(c | {x}, 13)
             assert v <= v1 and c <= c1 and len(c1 - c) <= 21
-            assert triple_matching(v1 - v, c)
+            assert matching(v1 - v, c, 3)
             picks = frozenset({(x + 3) % 17})
             # Prefix closure is nested when the prepared state grows.
             assert close(c | picks, 13)[0] <= close(c1 | picks, 13)[0]
@@ -131,7 +423,8 @@ def closure_checks():
 
 def triple_law():
     patterns = [x for x in product((0, 1), repeat=3) if any(x)]
-    for mu in product((Q(-1, 40), Q(0), Q(1, 40)), repeat=3):
+    eta = Q(1, 32)
+    for mu in product((-eta, Q(-1, 40), Q(0), Q(1, 40), eta), repeat=3):
         probs = {x: (Q(1, 5) if sum(x) == 1 else Q(1, 10))
                  for x in patterns}
         for i in range(3):
@@ -140,7 +433,9 @@ def triple_law():
             probs[low] -= mu[i]/2
             probs[high] += mu[i]/2
             assert sub(high, low) == tuple(int(j == i) for j in range(3))
-        assert min(probs.values()) >= Q(7, 80) and sum(probs.values()) == 1
+        assert min(probs.values()) >= Q(1, 10)-eta/2 and sum(probs.values()) == 1
+        if max(map(abs, mu)) <= Q(1, 40):
+            assert min(probs.values()) >= Q(7, 80)
         for i in range(3):
             assert sum(p*(2*x[i]-1) for x, p in probs.items()) == mu[i]
         # The only modulus-one Fourier character on these finite grids is 0.
@@ -1174,33 +1469,57 @@ def input_parameters():
 
 
 def graph_parameters():
-    # Exponents of n. Strict inequalities absorb fixed constants and log factors.
-    step, cap, outer = map(Q, ("0.120", "0.990", "1.105"))
-    op, dim, lev = map(Q, ("0.985", "0.125", "0.840"))
+    # Inner comparison and count. Exponents are kept as exact decimals.
+    step, cap, outer = map(Q, ("0.125", "0.990", "1.115"))
+    dim, lev, active = map(Q, ("0.125", "0.840", "0.180"))
     deleted, exc, exact = map(Q, ("0.980", "0.991", "0.993"))
-    active, sigma = Q("0.180"), Q("0.186")
     central, theta, lam = map(Q, ("0.065", "0.255", "0.270"))
-    assert step + cap > outer and 1 + outer > Q("2.1")
-    assert op < cap and outer - op < dim
-    assert dim + lev < deleted < cap < exc < exact
-    assert step < active < lev / 2
-    assert 2 * (sigma - step) == Q("0.132") > dim
-    assert 2 * (theta - sigma) == Q("0.138") > dim
-    assert 2 * central == Q("0.130") > dim
-    assert lam > theta and 2 * lam == Q("0.54")
-    assert min(lev / 2 - theta, exact / 2 - lam) == Q("0.165") > 0
-    assert lev / 2 - 3 * central > Q("0.220") > sigma
-    assert lev / 2 - 2 * central == Q("0.290")
-    b = [Q("0.999") - Q("0.00025") * j for j in range(21)]
-    assert 1 > b[0] > b[20] > exact
-    assert 20 * b[20] / 2 > 4 + 20 * lam
-    assert 4 + 20 * lam < 10 < 30 * Q(1, 2)
-    assert all(b[j] > b[j + 1] > exc for j in range(20))
-    assert 1+outer == Q("2.105")
-    # Powers of L. Outer test, inner test, scale drops and total charge.
-    assert 20 > 17 > 16 > 2 * 7
-    assert 7 > 6 > 5 and 2 * 6 > 9 > 2 * 4
-    assert 10 > 9 and 9 + 10 + 1 == 20
+    sigma, scale = Q("0.190"), Q("0.280")
+    assert exact/2 == Q("0.4965") > Q("0.49") > scale > lam
+    assert floor(4/(exact/2-scale)) == 18
+    assert 4+18*scale == Q("9.04") and 4+19*scale < 10
+    assert 4+18*scale+lam < 10 and exact-exc == Q("0.002")
+    assert Q(1, 2) < Q(2, 3) and 3*Q(5, 6)-1 == Q(3, 2)
+    assert 9 > Q("8.7") and Q("8.7")-Q("8.5") == Q("0.2")
+    assert 1+14/(Q("8.5")-8) == 29
+    assert Q(15, 10**6) < Q(1, 64) and Q(1, 64)+Q(1, 4*10**6) < Q(1, 32)
+    assert dim+lev == Q("0.965") < deleted < cap < exc < exact
+    assert step < active and lev/2-active == Q("0.240")
+    assert step+cap == outer and outer-10 < cap
+    assert 1+outer == Q("2.115") and 1+outer-Q("2.11") == Q("0.005")
+    assert 2*(sigma-step) == 2*(theta-sigma) == 2*central == Q("0.130")
+    assert 2*central-dim == Q("0.005")
+    assert lam > theta and 2*lam == Q("0.540")
+    assert min(lev/2-theta, exact/2-lam) == Q("0.165") > 0
+    assert lev/2 == Q("0.420") and lev/2-central == Q("0.355")
+    assert lev/2-3*central == Q("0.225") > Q("0.220") > sigma
+    assert lev/2-2*central == Q("0.290")
+    # The smaller interval and the finite-width alternative in Lemmas 18, 21, 22.
+    assert Q("1.105")-Q("0.985") == Q("0.120") < dim
+    assert 1+Q("1.105") == Q("2.105") < Q("2.11")
+    assert 2*(Q("0.186")-Q("0.120")) == Q("0.132") > dim
+    assert 2*(theta-Q("0.186")) == Q("0.138") > dim
+    # Logarithmic powers in N_*, E_*, Q, K and B, respectively.
+    n_loss, e_loss, picks, drops, cost = 29, 9, 9, 10, 20
+    assert outer-cap == dim and picks+drops+1+e_loss == n_loss
+    assert 2*6-2*2 == 8 < e_loss and 2*6-picks < e_loss
+    assert cost+n_loss == 49 and drops > picks and 2*2 < picks
+    assert 7 > 6 > 5 and 2*5 > picks
+    assert cost > 16 > 2*7 > 8
+    # If the index difference is below floor(x), the closed interval
+    # includes the final row. The strict exception bound is < x.
+    for x in (Q(1), Q(3, 2), Q(12), Q(499, 5)):
+        exceptions = ceil(x)-1
+        last_gap = floor(x)-1
+        assert exceptions < x and last_gap+1 <= x
+        assert exceptions+(last_gap+1) <= floor(4*x)
+    # Choose n a perfect 1000th power so the powers and floors are exact.
+    # L >= 2 suffices once each floor keeps at least half of its argument.
+    for root in (2, 3, 5):
+        n = root**1000
+        x, y = root**990, root**125
+        assert x**100 == n**99 and y**8 == n
+        assert (x//2)*(y//2)*2**n_loss > root**1115
 
 
 def graph_closures():
@@ -1454,6 +1773,12 @@ def folded_integrals():
                 assert abs(phase.imag) > 0.5
             direct = folded = 0j
             for k in range(-6,7):
+                # One whole-lattice phase in the exact restriction equals
+                # the discrete phase times the complementary-row phase.
+                full_phase = cexp(1j*pi*fsum((j+k*w)*(1+u)
+                                             for w, u in zip(other, means)))
+                new_phase = cexp(1j*pi*k*fsum(w*(1+u) for w, u in zip(other, means)))
+                assert abs(full_phase-phase*new_phase) < 5e-14
                 def term(h):
                     val = fsum(0.5*(1+mu*x)*cos(a*(x-mu)) for x in (-1,1))
                     val += 1j*fsum(0.5*(1+mu*x)*sin(a*(x-mu)) for x in (-1,1))
@@ -1461,8 +1786,7 @@ def folded_integrals():
                         val *= cexp(1j*pi*h*w*(1+u))*sinc(c*(a+pi*h*w))
                     return val
                 direct += shifted*max(0,1-abs(k)/5)*term(k+ins)
-                folded += (shifted*max(0,1-abs(k-ins)/5)*phase*centered
-                           * cexp(1j*pi*k*sum(w*(1+u) for w,u in zip(other,means)))
+                folded += (shifted*max(0,1-abs(k-ins)/5)*full_phase*centered
                            * math.prod(sinc(c*(t0+pi*(j+k*w))) for w in other))
             assert abs(direct-folded) < 2e-13
     for order in (2, 7, 13):
@@ -1599,11 +1923,166 @@ def LPS_generators():
         assert 7*len(seen) == 14*len(seen)//2
 
 
+
+def comparison_budgets():
+    # Test (A,T,q,B) and the spare margin used for sparse compensation.
+    for c in (Q(1, 101), Q(1, 256)):
+        for d in (3, 4, 14):
+            d0 = 1+16*d
+            base = 512*d0
+            assert Q(3*d0, base) < Q(1, 32)
+            assert Q(4, base) < Q(1, 16) and Q(3, base) < Q(1, 32)
+            for L in (2, 17, 128):
+                C1, C2 = 4, 9
+                C3sq = max(64*d0, 1024*C1)
+                A2, T = C3sq*L, (C2+2)*L
+                q = ceil(100*A2/c**2)
+                B = 100*(q+A2+T)
+                assert c*c*q <= Q(B, 2) and T+Q(A2, 2) <= Q(B, 8)
+                assert min(Q(B, 8), q*c/2) > 4*A2/c
+                assert 16*d0*L <= Q(A2, 4)
+                assert Q(A2, 64*C1) >= 16*L
+                assert 24+24+2 < 64 and 12+24*Q(1, 4) < 24
+                assert c+c/4+c/2 == 7*c/4 < 2*c
+                assert 5*c <= 10*c < 12*c
+            # Strict exterior expansion gives the boundary also at equality.
+            h = max(Q(2), Q(d+1, 2))
+            for size in range(1, 25):
+                neighbors = floor(h*size)+1
+                assert (neighbors if size == 1 else 2*neighbors-d*size) >= max(3, size)
+        for L in (1024, 4096):
+            assert L**2 > 8/c**2 and L**6 > 32/c
+            A, T, q, B = L**7, L**8, L**16, L**20
+            assert c*c*q <= B//2 and T+A*A//2 <= B//8
+            assert min(B//8, q*c/2) > 4*A*A/c
+            assert 2*L**2+L**6 < A and L**3+1 < T
+            assert 2**2 * 29 * L**9 < (L**6-4-L**5)**2
+
+
+def long_intervals():
+    # Exponents are affine on each side of the breakpoint. Check the
+    # endpoints and a strict interior point of each piece separately.
+    one, third, half = Q(1), Q(1, 3), Q(1, 2)
+    for left, right in ((Q(0), third), (third, half)):
+        for beta in (left, (left+right)/2, right):
+            root, batch = (1+beta)/2, 2*beta
+            cost = max(root, batch)
+            expected = (1-beta)/2 if beta <= third else 1-2*beta
+            assert 1-cost == expected
+            assert (cost < 1) == (beta < half)
+            assert (batch == root) == (beta == third)
+            assert 1-2*cost <= -beta and cost >= 2*beta
+    for beta in (Q(0), half, Q(99, 100), one):
+        assert (1-beta > 0) == (beta < 1)
+        # u ranges from log(2n) to n^beta, with the same k_* throughout.
+        for exponent in (0, beta/2, beta):
+            assert (1-exponent)+exponent == 1
+            assert 1-exponent >= 1-beta and exponent/2 <= beta/2
+    assert 1024//64 > max(2+3, 5+3)
+    assert Q(7, 4) + Q(4, 64) < 2 and Q(1, 4096) < half
+
+
+def local_moment_budget():
+    d = 3
+    for occurrence in (1, 2, 17):
+        D1, D2 = (4*occurrence+4)**12, (4*occurrence+4)**8
+        colors = (32*D2)**3
+        for j in range(3, 15):
+            assert j*(16*D2)**j <= colors**(j-2)
+            assert occurrence*sum((d*occurrence)**(2*s-2)
+                                  for s in range(1, 2*j)) <= D2**j
+        assert Q(1, 4**3)/(1-Q(1, 4)) <= Q(1, 3)
+        assert D1 >= (4*occurrence+4)**6 and 3**2 < 4**3
+    C5, D4, D3 = 1, 12, 24
+    assert D4 > C5+10 and D3 > 2*C5+20
+    assert Q(C5, 2)-Q(D3, 4) < 0 and Q(C5, 2)-D4 < 0
+    assert 20**2//8 == 50 and Q(20, 200) < Q(1, 2)
+    for ell in (1, 2, 3, 5, 32, 1001):
+        M = 48*ell
+        R = 512*(1+16*d)*M
+        w0 = M//4
+        assert 12*ell <= w0
+        assert 2*(3*M+1)+2*w0+1+12*ell <= R//16
+        r = 1 << (ell-1).bit_length()
+        assert ell <= r < 2*ell
+        assert max(4*ell, 2*ell+1, 2*r) <= 8*ell
+        assert 3*(4*ell) <= w0
+        j = 1
+        while j < r:
+            assert ell+j <= 2*ell and 2*ell+2*j <= 4*ell
+            j *= 2
+        assert j == r
+    # A favorable first answer has conditional gain >= 1/sqrt(n).
+    for b in ((3, -4, 0), (1, -1, 1, 1), (0, -11, 2, -2)):
+        n = len(b)
+        i = max(range(n), key=lambda j: abs(b[j]))
+        favorable = [dot(x, b) for x in product((-1, 1), repeat=n) if b[i]*x[i] > 0]
+        assert Q(sum(favorable), len(favorable)) == abs(b[i])
+        assert n*b[i]**2 >= sq(b) and max(favorable)**2 <= n*sq(b)
+        assert sum(y > 0 for y in favorable)*n >= len(favorable)
+
+
+def truncated_product():
+    # Equal-magnitude tails of length ell make sqrt(ell)*tau rational.
+    # Independent signs give an exhaustive check of all moments used here.
+    count = 0
+    for ell, head, tail, colors in product(range(1, 5), (0, 1, 3),
+                                           (0, 1, 2), (1, 2, 3)):
+        b = tuple((-1)**i*(head+tail if i < ell else tail)
+                  for i in range(2*ell))
+        M = sum(map(abs, b[:ell]))
+        T = ell*tail
+        assert T*T == ell*sq(b[ell:])
+        R = M+T
+        # K-functional comparison for all coordinate splits b = x + y.
+        for group in subsets(range(len(b))):
+            norm1 = sum(abs(b[j]) for j in group)
+            norm2_sq = sum(x*x for j, x in enumerate(b) if j not in group)
+            assert max(0, R-2*norm1)**2 <= 4*ell*norm2_sq
+        if R:
+            a = tuple(Q((x > 0)-(x < 0), 4) if i < ell else Q(ell*x, 4*R)
+                      for i, x in enumerate(b))
+            assert dot(a, b) == (M+Q(T*T, R))/4 >= Q(3*R, 16)
+        else:
+            a = (Q(0),)*len(b)
+        assert max(map(abs, a)) <= Q(1, 4) and sq(a) <= Q(ell, 8)
+        parts = [tuple(range(j, len(b), colors)) for j in range(colors)]
+        I = max(parts, key=lambda group: sum(a[i]*b[i] for i in group))
+        terms = [(S, math.prod(a[i] for i in S)) for S in subsets(I, ell)]
+        D = sum(x*x for _, x in terms)
+        # Clear all denominators before enumerating sign patterns.
+        den = math.prod(x.denominator for x in a)
+        integer_terms = [(S, int(x*den)) for S, x in terms]
+        rows = []
+        for signs in product((-1, 1), repeat=len(b)):
+            val = sum(x*math.prod(signs[i] for i in S) for S, x in integer_terms)
+            rows.append((signs, val**2))
+        assert Q(sum(v for _, v in rows), len(rows)*den**2) == D >= 1
+        fourth = Q(sum(v*v for _, v in rows), len(rows)*den**4)/D**2
+        assert fourth <= math.prod(1+6*a[i]**2+a[i]**4 for i in I)
+        assert sum(6*a[i]**2+a[i]**4 for i in I) <= Q(7*ell, 8)
+        gain = 0
+        for i in range(len(b)):
+            h = Q(sum(x[i]*v for x, v in rows), len(rows)*den**2)
+            if i not in I:
+                assert h == 0
+                continue
+            partial = sum(x*x for S, x in terms if i not in S and len(S) < ell)
+            assert h == 2*a[i]*partial
+            assert 8*partial >= 7*math.prod(1+a[j]**2 for j in I if j != i)
+            assert h*b[i]/D >= a[i]*b[i]
+            gain += h*b[i]/D
+        assert gain >= Q(3, 16*colors)*R
+        count += 1
+    assert count == 108
+
+
 def main():
     groups = (
         ("Common arguments",
-         (boolean_semantics, DAG_example, order_count, check_bases,
-          basis_fourier_bounds, input_parameters)),
+         (manuscript_parameters, boolean_semantics, DAG_example, order_count, check_bases,
+          basis_fourier_bounds, input_parameters, density_endpoints,
+          weighted_residuals, comparison_budgets, long_intervals)),
         ("Random clauses of width at least four",
          (clause_parameters, closure_checks, triple_law, pair_law,
           conditional_covariance, lattice_volume, old_periods,
@@ -1615,7 +2094,8 @@ def main():
           graph_lattices, moving_prefixes, folded_integrals,
           conditional_scales, check_common_space, LPS_generators)),
         ("Random clauses of width three",
-         (adaptive_queries_and_moments, inconsistent_local_queries)),
+         (adaptive_queries_and_moments, inconsistent_local_queries,
+          local_moment_budget, truncated_product)),
     )
     count = 0
     for name, checks in groups:

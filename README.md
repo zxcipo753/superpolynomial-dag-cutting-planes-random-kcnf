@@ -1,61 +1,51 @@
 # Superpolynomial and Superlinear Lower Bounds for Unrestricted Unlifted DAG Cutting Planes
 
 [Qian Peng](https://orcid.org/0009-0009-2486-2485) and [Peiwei Wu](https://orcid.org/0009-0008-3096-1669)  
-31 December 2026 · Correspondence to [Qian Peng](mailto:qianpeng@student.unimelb.edu.au)
+December 31, 2026 (revised January 1, 2027) · Correspondence to [Qian Peng](mailto:qianpeng@student.unimelb.edu.au)
 
-[Read the manuscript](main.pdf) · [LaTeX source](main.tex) · [Verification program](verify.py) · [Citation metadata](CITATION.cff) · [Zenodo record for all versions](https://doi.org/10.5281/zenodo.25844388)
+[Manuscript source](main.tex) · [PDF](main.pdf) · [Verification program](verify.py) · [Citation metadata](CITATION.cff) · [Zenodo record for all versions](https://doi.org/10.5281/zenodo.25844388)
 
-## Results
+## What counts as a line?
 
-The three theorems count effective rounding steps in a directed acyclic graph. The proof uses the input variables alone. Lines may have arbitrarily large coefficients and may be reused without restriction. Before rounding, any real upper bound valid on the current real relaxation is allowed. The rounded linear form has integral coefficients. Inferences justified solely by Boolean validity are outside this model.
+A rounding node may use any upper bound valid on the real relaxation defined by its premises and the input constraints. It rounds the bound down for a linear form with integral coefficients in the input variables. A rounding is effective if it removes a point of that relaxation. The proof may reuse lines, use arbitrarily large coefficients and have arbitrary depth. Inferences justified solely by Boolean validity are outside this model.
 
-| Theorem | Input | Lower bound |
+## Bounds
+
+Each entry counts only effective rounds whose normals have at least $\epsilon n$ nonzero coefficients, for some positive constant depending on the fixed parameters. Any number of smaller lines is allowed.
+
+| Input | Lower bound | Proof in the source |
 | --- | --- | --- |
-| 1 | Random $k$-CNF for each fixed $k\ge 4$ with $\lceil\alpha n\rceil$ clauses | More than $n^{\lfloor\log\log(2n)/10\rfloor/1000}=n^{\Omega(\log\log n)}$ effective lines |
-| 2 | Clausal Tseitin contradiction of odd total charge on an explicit $14$-regular Lubotzky–Phillips–Sarnak graph with $n$ edges | $\Omega(n^{2.105}/\log^{20}n)$ effective lines |
-| 3 | Random $3$-CNF with $8n$ clauses | $\Omega(n^{3/2}/\log^{3/2}n)$ effective lines, each with linear support |
+| Random $k$-CNF, fixed $k\ge 4$ and $2(1-2^{-k})^\alpha\le 1$ | $n^{\Omega(\log n/\log\log n)}$ | Main theorem and Sections 1–8, 22 |
+| Clausal Tseitin contradiction of odd total charge on a loopless $14$-regular graph as below | $\Omega(n^{2.115}/\log^{49}n)$, hence $\Omega(n^{2.11})$ | Strengthened bound for Theorem 2, Sections 9–21 |
+| Random $3$-CNF, fixed $\alpha\ge 5$ | $\Omega(n^{3/2}/\log^{3/2}n)$ | Theorem 3 and its extension in Section 22 |
 
-In the random models, $n$ counts variables. Each clause independently chooses a uniform set of distinct variables and independent fair signs. Both random bounds hold with high probability. Theorem 1 assumes a fixed density satisfying $2(1-2^{-k})^\alpha<1$. Examples include $16n$ clauses at width four and $32n$ at width five. Theorem 2 also applies to any loopless $14$-regular family in which every set of $s\le R$ vertices spans at most $4s$ edges for some $R=\Theta(n)$.
+For the graph bound, $n$ counts edges. Every set of $s\le R$ vertices must span at most $4s$ edges for some $R=\Theta(n)$. This includes explicit Lubotzky–Phillips–Sarnak graphs. Parallel edges are separate variables.
+
+For random formulas, $n$ counts variables. Each of the $\lceil\alpha n\rceil$ clauses independently draws a uniform $k$-set and independent fair signs. With high probability the formulas in the table are unsatisfiable and obey the indicated bounds. Examples include $11n$ clauses at width four and $22n$ at width five. Counting locally maximal solutions also covers every fixed $\alpha\ge 21/2$ at width four. The length bounds alone hold with high probability over the supports for **all signings** at every fixed positive density. Satisfiable signings have no refutation.
 
 ## Reading the proof
 
-A fractional point first excluded by a rounded inequality must have a nonintegral score on that line. The four-variable example on page 1 illustrates the role of “first”. The theorem statements are on page 2.
+The introduction gives a four-variable example where a point violates a cut despite having an integral score. The first cut excluding the point must have a nonintegral score. The proof preserves a violation while making the scores on possible first cuts integral.
 
-- Sections 1–8 narrow a list of possible first violations while preserving integer scores on earlier directions. Section 5 treats separation across coefficient scales. Section 8 handles the dependence introduced at width four.
-- Sections 9–13 give the rank argument for parity constraints. Sections 14–21 apply it to Tseitin formulas and count a second set of intervals inside each outer interval.
-- Section 22 uses local parity laws and polynomial moments for width three. Section 23 describes the limits of the results and the scope of the program. The appendices treat sparse changes to normals and longer derivations.
+- Sections 1–8 use a common sampling law for all widths at least four. Weighting residuals allows $\Theta(\log n/\log\log n)$ successive comparisons. Theorem 1 records a weaker explicit consequence.
+- Sections 9–13 bound rank between first exclusions for parity systems. Sections 14–21 count a second set of intervals inside each graph interval.
+- Section 22 transfers a polynomial score estimate through adaptive local assignments for triples. Section 23 describes the scope of the proof and the finite checks.
+- Appendices A and B study sparse changes to normals and longer derivations. With at most $\exp(n^\beta)$ effective large-support rounds, Proposition 25 gives rank $\Omega(n/\log n)$ in each of many disjoint intervals. The parity case allows $0<\beta<1$ and the triple case allows $0<\beta<1/2$. Under the parity hypotheses, errors on at most $\lfloor u\rfloor$ coordinates per row require $\Omega_C(n/(u\log n))$ common generators of norm at most $n^C$ on the specified rows, for $\log(2n)\le u\le n^\beta$.
 
 ## Reproducing the checks
 
-Run the following commands from this directory. The first checks the seven distributed files against the manifest. Run it before recompiling, since PDF metadata can vary between builds.
+Run the program from this directory with Python 3.8 or later and assertions enabled.
 
 ```sh
-shasum -a 256 -c SHA256SUMS.txt
 python3 -I -B -W error verify.py
 ```
 
-The program uses only the Python standard library (Python 3.8 or later). It runs deterministic finite checks with assertions enabled. Integer and rational identities are exact. Examples involving integrals, transforms and moments use explicit numerical tolerances. The asymptotic estimates and the universal claims about proofs are established analytically in the manuscript.
-
-Examples include all 8,128 pairs of 128 translates with a nonzero final fitting error, nonempty two-layer neighborhoods on paths with 4 through 18 vertices, and conditional covariances for a chain of three pairs and a singleton. The parity checks compare the folded Fourier integrand with direct summation and test both orders of adaptive requests on local laws for an inconsistent triple system.
-
-The source includes its bibliography. To rebuild offline with Tectonic and a populated TeX cache, run
-
-```sh
-tectonic --only-cached main.tex
-```
-
-## Lean 4 formalization
-
-The accompanying release archive `superpolynomial-dag-cutting-planes-random-kcnf-lean4-v101.tar.gz` formalizes selected components of the manuscript under the namespace `Cuts`, using Lean 4.35.0 and Mathlib. Among the twenty-five numbered results, Lemmas 5, 10, and 17 have standalone proofs; Lemmas 6, 7, 9, 15, and 23 have finite-form proofs with explicit quantitative hypotheses; Theorems 1–3, 14, and 24 and Lemmas 13, 20, and 21 are proved as conditional reductions; and selected supporting steps are proved for the remaining statements. Unconditional line lower bounds for Theorems 1–3 are not proved in this archive; `SCOPE.md` records each statement's status and remaining inputs.
-
-Because the archive unpacks directly into the current directory, extract it into a fresh subdirectory before checking its checksums and stored source and archive audits:
-
-```sh
-mkdir -p lean4 && tar -xzf superpolynomial-dag-cutting-planes-random-kcnf-lean4-v101.tar.gz -C lean4 && (cd lean4 && shasum -a 256 -c SHA256SUMS && python3 -W error -IB audit.py check && python3 -W error -IBO audit.py check && python3 -W error -IB audit.py archive && python3 -W error -IBO audit.py archive)
-```
-
-Running `bash replay.sh` inside a working copy reproduces a full Lean 4.35.0 kernel and Nanoda check from source.
+The program uses the Python standard library. It compares parameter choices and tables with `main.tex`, checks exponent arithmetic and density endpoints, and tests the weighted residual identity, local moment budgets and truncated polynomial on finite examples. It also enumerates local extensions, tests changes of mask and rank, and compares both adaptive query orders on two small systems. Integer and rational checks are exact. Numerical probes of transforms, integrals and moments have explicit tolerances. The uniform estimates, limiting arguments and lower bounds over arbitrary refutations are proved in the manuscript.
 
 ## License
 
 The manuscript, program and documentation are distributed under [Creative Commons Attribution 4.0 International](LICENSE).
+
+## AI Disclosure
+
+Qian Peng and Peiwei Wu conceived the research program, shaped the framework and proof strategy, reviewed and revised the manuscript, and take responsibility for the content of the paper. AI assistants (Antigravity and Codex) contributed to proof exploration, verification scripting, and manuscript drafting.
